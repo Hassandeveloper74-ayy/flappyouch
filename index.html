@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flappy Ouch</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{overflow:hidden}
+
+/* GAME AREA */
+#game{
+  position:relative;
+  width:100vw;
+  height:100vh;
+background-color: black;
+}
+
+/* BIRD IMAGE */
+#bird{
+  position:absolute;
+  width:50px;
+  height:40px;
+  background:url('bird.png') no-repeat center/cover;
+  top:40%;
+  left:20%;
+}
+
+/* PIPE IMAGES */
+.pipe{
+  position:absolute;
+  width:80px;
+}
+.pipe.top{
+  top:0;
+  background:url(pipe.png) no-repeat bottom/cover;
+}
+.pipe.bottom{
+  bottom:0;
+  background:url(pipe.png) no-repeat top/cover;
+}
+
+/* SCORE */
+#score{
+  position:absolute;
+  top:20px;
+  left:20px;
+  font-size:32px;
+  color:white;
+  font-family:Arial, sans-serif;
+  text-shadow:2px 2px 4px #000;
+}
+</style>
+</head>
+<body>
+
+<!-- BACKGROUND MUSIC -->
+<audio id="bgMusic" src="ouch_sparrow_pakistan.mp3" autoplay loop></audio>
+
+<!-- JUMP SOUND -->
+<audio id="jumpSound" src=""></audio>
+
+<div id="game">
+  <div id="score">0</div>
+  <div id="bird"></div>
+</div>
+
+<script>
+const bird=document.getElementById('bird');
+const game=document.getElementById('game');
+const scoreEl=document.getElementById('score');
+
+let birdY=window.innerHeight*0.4;
+let gravity=0.6;
+let velocity=0;
+let score=0;
+let gameOver=false;
+
+function jump(){
+  velocity=-10;
+  const sound=document.getElementById('jumpSound');
+  sound.currentTime=0;
+  sound.play();
+}
+
+document.addEventListener('keydown',jump);
+document.addEventListener('click',jump);
+
+function createPipe(){
+  if(gameOver) return;
+
+  const gap=200;
+  const topHeight=Math.random()*(window.innerHeight-350)+50;
+
+  const pipeTop=document.createElement('div');
+  pipeTop.className='pipe top';
+  pipeTop.style.height=topHeight+'px';
+  pipeTop.style.right='-80px';
+
+  const pipeBottom=document.createElement('div');
+  pipeBottom.className='pipe bottom';
+  pipeBottom.style.height=(window.innerHeight-topHeight-gap)+'px';
+  pipeBottom.style.right='-80px';
+
+  game.appendChild(pipeTop);
+  game.appendChild(pipeBottom);
+
+  let pipeX=window.innerWidth;
+  let scored=false;
+
+  const move=setInterval(()=>{
+    if(gameOver){clearInterval(move);return;}
+    pipeX-=3;
+    pipeTop.style.right=(window.innerWidth-pipeX)+'px';
+    pipeBottom.style.right=(window.innerWidth-pipeX)+'px';
+
+    const b=bird.getBoundingClientRect();
+    const t=pipeTop.getBoundingClientRect();
+    const bt=pipeBottom.getBoundingClientRect();
+
+    if(b.left<t.right && b.right>t.left && (b.top<t.bottom || b.bottom>bt.top)){
+      endGame();
+    }
+
+    if(!scored && pipeX < window.innerWidth*0.2){
+      score++;
+      scoreEl.innerText=score;
+      scored=true;
+    }
+
+    if(pipeX<-100){
+      pipeTop.remove();
+      pipeBottom.remove();
+      clearInterval(move);
+    }
+  },20);
+}
+
+setInterval(createPipe,1800);
+
+function loop(){
+  if(gameOver) return;
+  velocity+=gravity;
+  birdY+=velocity;
+  bird.style.top=birdY+'px';
+  if(birdY<0 || birdY+40>window.innerHeight) endGame();
+  requestAnimationFrame(loop);
+}
+loop();
+
+function endGame(){
+  gameOver=true;
+  alert('Game Over! Score: '+score);
+  location.reload();
+}
+</script>
+
+</body>
+</html>
